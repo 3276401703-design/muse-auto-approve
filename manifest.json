@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Muse 自动审批",
+  "version": "1.0.0",
+  "description": "在开启的网站上自动点击「允许一次」，支持动态审批卡、刷新后生效及点击记录。",
+  "minimum_chrome_version": "102",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Muse 自动审批",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  }
+}

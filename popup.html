@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muse 自动审批</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mark" aria-hidden="true">M</div>
+      <div><h1>Muse 自动审批</h1><p>自动点击「允许一次」</p></div>
+    </header>
+
+    <section class="site">
+      <p class="caption">当前网站</p>
+      <p id="origin">正在读取…</p>
+      <p class="status"><span id="dot"></span><span id="status">正在检查状态</span></p>
+      <button id="toggle" type="button" disabled>正在读取…</button>
+    </section>
+
+    <section class="counts" aria-label="点击次数">
+      <div><strong id="site-count">0</strong><span>本站点击</span></div>
+      <div><strong id="total-count">0</strong><span>累计点击</span></div>
+    </section>
+
+    <section class="history">
+      <h2>最近点击</h2>
+      <p id="empty">开启后，点击记录会出现在这里。</p>
+      <ul id="records"></ul>
+    </section>
+    <p id="message" role="status" aria-live="polite"></p>
+    <footer>设置会保留，刷新页面后继续生效。</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
