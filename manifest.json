@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Muse 自动审批",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "在开启的网站上自动点击「允许一次」，支持动态审批卡、刷新后生效及点击记录。",
   "minimum_chrome_version": "102",
   "permissions": ["storage", "scripting", "activeTab"],

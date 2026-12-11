@@ -136,6 +136,23 @@ async function recordClick(message, sender) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === "MUSE_WAIT_TO_SCAN" && sender.tab &&
+      sender.frameId === 0 && sender.url) {
+    const delayMs = Number(message.delayMs);
+    if (!Number.isFinite(delayMs) || delayMs < 450 || delayMs > 5000) {
+      respond({ ok: false });
+      return false;
+    }
+    readConfig().then((config) => {
+      if (!config.sites[new URL(sender.url).origin]) {
+        respond({ ok: false });
+        return;
+      }
+      setTimeout(() => respond({ ok: true }), delayMs);
+    }).catch(() => respond({ ok: false }));
+    return true;
+  }
+
   let work;
   if (message?.type === "MUSE_SET_SITE" && !sender.tab &&
       sender.url === chrome.runtime.getURL("popup.html")) {

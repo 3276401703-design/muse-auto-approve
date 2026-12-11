@@ -15,7 +15,7 @@
   const fingerprints = new Map();
   let enabled = false;
   let delayMs = 700;
-  let timer = null;
+  let pendingScan = null;
   let observer = null;
   let heartbeat = null;
   let lastClick = 0;
@@ -72,17 +72,48 @@
     return "";
   }
 
-  function schedule() {
-    if (!enabled || timer !== null) return;
-    timer = setTimeout(() => {
-      timer = null;
+  function cancelScan() {
+    clearTimeout(pendingScan?.timer);
+    pendingScan = null;
+  }
+
+  async function schedule(minimumWait = 0) {
+    if (!enabled || pendingScan) return;
+    const wait = Math.max(delayMs, minimumWait);
+    const job = {};
+    pendingScan = job;
+
+    function run() {
+      if (pendingScan !== job) return;
+      pendingScan = null;
       scan();
-    }, delayMs);
+    }
+
+    if (document.hidden) {
+      try {
+        const response = await chrome.runtime.sendMessage({
+          type: "MUSE_WAIT_TO_SCAN", delayMs: wait
+        });
+        if (response?.ok) {
+          run();
+          return;
+        }
+      } catch {
+        // Fall back to a page timer if the extension worker is unavailable.
+      }
+    }
+
+    if (pendingScan === job) job.timer = setTimeout(run, wait);
   }
 
   function scan() {
-    if (!enabled || Date.now() - lastClick < SETTLE_MS) return;
+    if (!enabled) return;
     const now = Date.now();
+    const remainingSettleTime = SETTLE_MS - (now - lastClick);
+    if (remainingSettleTime > 0) {
+      schedule(remainingSettleTime);
+      return;
+    }
     for (const [key, time] of fingerprints) {
       if (now - time >= RETRY_MS) fingerprints.delete(key);
     }
@@ -110,7 +141,7 @@
       } catch (error) {
         lastError = error.message;
       }
-      schedule();
+      schedule(SETTLE_MS);
       break;
     }
   }
@@ -121,14 +152,13 @@
     if (!enabled) {
       observer?.disconnect();
       observer = null;
-      clearTimeout(timer);
+      cancelScan();
       clearInterval(heartbeat);
-      timer = null;
       heartbeat = null;
       return;
     }
     if (!observer) {
-      observer = new MutationObserver(schedule);
+      observer = new MutationObserver(() => schedule());
       observer.observe(document.documentElement, {
         childList: true,
         subtree: true,
@@ -137,7 +167,7 @@
         attributeFilter: ["disabled", "aria-disabled", "hidden", "aria-hidden", "class", "style"]
       });
     }
-    if (!heartbeat) heartbeat = setInterval(schedule, 2000);
+    if (!heartbeat) heartbeat = setInterval(() => schedule(), 2000);
     schedule();
   }
 
@@ -151,7 +181,13 @@
     respond({ enabled, lastClick, lastError });
     return false;
   });
-  document.addEventListener("visibilitychange", schedule);
+  function reschedule() {
+    cancelScan();
+    schedule();
+  }
+
+  document.addEventListener("visibilitychange", reschedule);
+  document.addEventListener("resume", reschedule);
   chrome.storage.local.get("museConfig")
     .then(({ museConfig }) => applyConfig(museConfig))
     .catch((error) => { lastError = error.message; });
